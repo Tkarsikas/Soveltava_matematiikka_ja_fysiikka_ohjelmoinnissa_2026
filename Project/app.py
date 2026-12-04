@@ -1,15 +1,19 @@
 import streamlit as st
 import pandas as pd
-import numpy as np
-from streamlit_folium import st_folium
-from functions import plot_psd, plot_map, filter_plot, filter, calculate_steps, add_distance_velocity, step_count
+from functions import (
+    add_distance_velocity,
+    calculate_steps,
+    filter,
+    filter_plot,
+    plot_map,
+    plot_psd,
+    step_count,
+)
 
-#"Time (s)","Linear Acceleration x (m/s^2)","Linear Acceleration y (m/s^2)","Linear Acceleration z (m/s^2)"
-pathAcc = "./Data/Linear Acceleration.csv" 
-pathGPS = "./Data/Location.csv"
-dfAcc = pd.read_csv(pathAcc)
-dfGPS = pd.read_csv(pathGPS)
-
+acceleration_data_path = "./Data/Linear Acceleration.csv"
+gps_data_path = "./Data/Location.csv"
+acceleration_data = pd.read_csv(acceleration_data_path)
+gps_data = pd.read_csv(gps_data_path)
 
 st.set_page_config(
     page_title="Harjoitusanalyysi",
@@ -18,36 +22,38 @@ st.set_page_config(
 
 st.title("My jogging analysis")
 
-fourier_Steps = step_count(dfAcc, acc_col="Linear Acceleration z (m/s^2)", time_col="Time (s)",)
-distance = add_distance_velocity(dfGPS, lat_col="Latitude (°)", lon_col="Longitude (°)", time_col="Time (s)",)
+fourier_steps = step_count(
+    acceleration_data,
+    acc_col="Linear Acceleration z (m/s^2)",
+    time_col="Time (s)",
+)
+distance_data = add_distance_velocity(
+    gps_data,
+    lat_col="Latitude (°)",
+    lon_col="Longitude (°)",
+    time_col="Time (s)",
+)
 
 order = 3
 cutoff = 1
-filtered_acc = filter(dfAcc, order, cutoff) #datan suodatus
-steps_filtered = calculate_steps(filtered_acc) #askelten laskeminen
+filtered_acceleration = filter(acceleration_data, order, cutoff)
+filtered_steps = calculate_steps(filtered_acceleration)
 
-st.write("suodatetut askeleet: ", steps_filtered)
-st.write("fourier askeleet: ", fourier_Steps)
+st.write("suodatetut askeleet: ", filtered_steps)
+st.write("fourier askeleet: ", fourier_steps)
 
-total_distance = distance['total_distance'].max()
-total_time = distance['Time (s)'].max()
+total_distance = distance_data["total_distance"].max()
+total_time = distance_data["Time (s)"].max()
 
 st.write("Kokonaismatka: ", total_distance)
-average_speed = total_distance/total_time
+average_speed = total_distance / total_time
 st.write("keskinopeus: ", average_speed)
-st.write("keskimääräinen askelpituus: ", total_distance/steps_filtered )
+st.write("keskimääräinen askelpituus: ", total_distance / filtered_steps)
 
-filter_plot(filtered_acc) #suodatetun kuvaajan piirto
-#st.line_chart(dfAcc, x="Time (s)", y= "Linear Acceleration y (m/s^2)", y_label= 'Acc x [m/s^2]' , x_label='Time' )
-
-#Laske ja piirrä tehospektri, voi määrittää myös x-akselin leveyden
 dt = 0.01
-fAcc = dfAcc["Linear Acceleration y (m/s^2)"]
-N = len(fAcc)
-x_min = 0
-x_max = 5
-plot_psd(dt, fAcc, N, x_min, x_max )
+acceleration_signal = acceleration_data["Linear Acceleration y (m/s^2)"]
+sample_count = len(acceleration_signal)
+plot_psd(dt, acceleration_signal, sample_count, 0, 5)
 
-#kartan piirto
-plot_map(dfGPS)
-
+filter_plot(filtered_acceleration)
+plot_map(gps_data)
