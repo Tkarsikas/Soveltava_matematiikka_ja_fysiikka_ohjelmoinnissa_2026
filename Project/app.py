@@ -1,14 +1,5 @@
 import streamlit as st
 import pandas as pd
-import urllib.request
-from pathlib import Path
-
-url = "https://raw.githubusercontent.com/Tkarsikas/Soveltava_matematiikka_ja_fysiikka_ohjelmoinnissa_2026/refs/heads/main/Project/functions.py"
-
-path = Path(__file__).parent / "functions.py"
-
-if not path.exists():
-    urllib.request.urlretrieve(url, path)
 
 from functions import (
     add_distance_velocity,
