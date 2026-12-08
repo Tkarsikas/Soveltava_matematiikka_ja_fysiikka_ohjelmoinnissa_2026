@@ -204,11 +204,11 @@ total_distance = distance_data["total_distance"].max()
 total_time = distance_data["Time (s)"].max()
 average_speed = total_distance / total_time
 
-st.write("Askeleet suodatetusta signaalista: ", filtered_steps)
-st.write("Askeleet fourier analyysistä: ", fourier_steps)
-st.write("Kokonaismatka: ", total_distance)
-st.write("keskinopeus: ", average_speed)
-st.write("keskimääräinen askelpituus: ", total_distance / filtered_steps)
+st.write("Askeleet suodatetusta signaalista:", round(filtered_steps))
+st.write("Askeleet Fourier-analyysistä:", round(fourier_steps))
+st.write("Kokonaismatka:", round(total_distance, 1), "m")
+st.write("Keskinopeus:", round(average_speed, 1), "m/s")
+st.write("Keskimääräinen askelpituus:", round(total_distance / filtered_steps, 1), "m")
 
 
 plot_psd(dt, acceleration_signal, sample_count, 0, 5)
