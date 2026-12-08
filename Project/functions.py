@@ -56,14 +56,13 @@ def plot_map(data):
     st_folium(route_map, width=900, height=650)
 
 
-def filter(data, order, cutoff):
-    T = np.max(data['Time (s)'] - np.min(data['Time (s)']))
-    n = len(data['Time (s)'])
+def filter_signal(data, order, cutoff, acc_col='acc', time_col='Time'):
+    T = np.max(data[time_col] - np.min(data[time_col]))
+    n = len(data[time_col])
     fs = n / T
     nyq = fs / 2
-    cutoff = 1 / cutoff
     data['acc_filt'] = butter_lowpass_filter(
-        data['Linear Acceleration z (m/s^2)'],
+        data[acc_col],
         cutoff,
         fs,
         nyq,
@@ -72,17 +71,17 @@ def filter(data, order, cutoff):
     return data
 
 
-def filter_plot(data):
+def plot_filtered_signal(data):
     st.line_chart(
         data,
         x="Time (s)",
         y="acc_filt",
-        y_label="Acc x [m/s^2]",
+        y_label="Acc y [m/s^2]",
         x_label="Time",
     )
 
 
-def calculate_steps_filtered(data):
+def step_count_filtered(data):
     n = len(data['Time (s)'])
     data['acc_diff'] = data['acc_filt'].diff()
     zero_crossings = 0
@@ -94,6 +93,19 @@ def calculate_steps_filtered(data):
             zero_crossings += 1
     return zero_crossings / 2
 
+
+def filter_gps_accuracy(data, max_accuracy_m=20):
+    accuracy = pd.to_numeric(
+        data["Horizontal Accuracy (m)"],
+        errors="coerce",
+    )
+
+    valid = (
+        accuracy.between(0, max_accuracy_m)
+        & data["Latitude (°)"].between(-90, 90)
+        & data["Longitude (°)"].between(-180, 180)
+    )
+    return data.loc[valid].sort_values("Time (s)").copy()
 
 
 def add_distance_velocity(df, lat_col='latitude', lon_col='longitude', time_col='timestamp'):

@@ -2,18 +2,20 @@ import streamlit as st
 import pandas as pd
 from functions import (
     add_distance_velocity,
-    calculate_steps_filtered,
-    filter,
-    filter_plot,
+    filter_signal,
+    filter_gps_accuracy,
+    step_count_filtered,
+    step_count_fourier,
+    plot_filtered_signal,
     plot_map,
     plot_psd,
-    step_count_fourier,
 )
 
 acceleration_data_path = "./Data_aapo/Linear Acceleration.csv"
 gps_data_path = "./Data_aapo/Location.csv"
 acceleration_data = pd.read_csv(acceleration_data_path)
 gps_data = pd.read_csv(gps_data_path)
+gps_data = filter_gps_accuracy(gps_data, max_accuracy_m=20.0)
 acceleration_signal = acceleration_data["Linear Acceleration y (m/s^2)"]
 sample_count = len(acceleration_signal)
 dt = acceleration_data["Time (s)"].diff().median() #sensorin näytteenottotaajuus
@@ -39,9 +41,15 @@ distance_data = add_distance_velocity(
 )
 
 order = 3
-cutoff = 0.2
-filtered_acceleration = filter(acceleration_data, order, cutoff)
-filtered_steps = calculate_steps_filtered(filtered_acceleration)
+cutoff = 5 #hz
+filtered_acceleration = filter_signal(
+    acceleration_data,
+    order,
+    cutoff,
+    acc_col="Linear Acceleration y (m/s^2)",
+    time_col="Time (s)"
+)
+filtered_steps = step_count_filtered(filtered_acceleration)
 total_distance = distance_data["total_distance"].max()
 total_time = distance_data["Time (s)"].max()
 average_speed = total_distance / total_time
@@ -54,5 +62,5 @@ st.write("keskimääräinen askelpituus: ", total_distance / filtered_steps)
 
 
 plot_psd(dt, acceleration_signal, sample_count, 0, 5)
-filter_plot(filtered_acceleration)
+plot_filtered_signal(filtered_acceleration)
 plot_map(gps_data)
