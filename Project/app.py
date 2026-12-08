@@ -1,5 +1,11 @@
 import streamlit as st
 import pandas as pd
+import urllib.request
+
+url = "https://raw.githubusercontent.com/Tkarsikas/Soveltava_matematiikka_ja_fysiikka_ohjelmoinnissa_2026/refs/heads/main/Project/functions.py"
+
+urllib.request.urlretrieve(url, "functions.py")
+
 from functions import (
     add_distance_velocity,
     filter_signal,
