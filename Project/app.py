@@ -1,16 +1,10 @@
+from scipy.signal import butter, filtfilt
 import streamlit as st
+import numpy as np
 import pandas as pd
+import folium
+from streamlit_folium import st_folium
 
-from functions import (
-    add_distance_velocity,
-    filter_signal,
-    filter_gps_accuracy,
-    step_count_filtered,
-    step_count_fourier,
-    plot_filtered_signal,
-    plot_map,
-    plot_psd,
-)
 
 #acceleration_data_path = "./Data_aapo/Linear Acceleration.csv"
 acceleration_data_path = "https://raw.githubusercontent.com/Tkarsikas/Soveltava_matematiikka_ja_fysiikka_ohjelmoinnissa_2026/refs/heads/main/Project/Data_aapo/Linear%20Acceleration.csv"
@@ -18,11 +12,164 @@ acceleration_data_path = "https://raw.githubusercontent.com/Tkarsikas/Soveltava_
 gps_data_path = "https://raw.githubusercontent.com/Tkarsikas/Soveltava_matematiikka_ja_fysiikka_ohjelmoinnissa_2026/refs/heads/main/Project/Data_aapo/Location.csv"
 acceleration_data = pd.read_csv(acceleration_data_path)
 gps_data = pd.read_csv(gps_data_path)
-gps_data = filter_gps_accuracy(gps_data, max_accuracy_m=20.0)
 acceleration_signal = acceleration_data["Linear Acceleration y (m/s^2)"]
 sample_count = len(acceleration_signal)
 dt = acceleration_data["Time (s)"].diff().median() #sensorin näytteenottotaajuus
 
+
+def butter_lowpass_filter(data, cutoff, fs, nyq, order):
+    normal_cutoff = cutoff / nyq
+    b, a = butter(order, normal_cutoff, btype='low', analog=False)
+    return filtfilt(b, a, data)
+
+
+def butter_highpass_filter(data, cutoff, fs, nyq, order):
+    normal_cutoff = cutoff / nyq
+    b, a = butter(order, normal_cutoff, btype='high', analog=False)
+    return filtfilt(b, a, data)
+
+
+def plot_psd(dt, f, N, x_min, x_max):
+    fourier = np.fft.fft(f, N)
+    psd = fourier * np.conj(fourier) / N
+    frequencies = np.fft.fftfreq(N, dt)
+    positive_frequencies = np.arange(1, np.floor(N / 2), dtype='int')
+
+    psd_data = pd.DataFrame({
+        "Frequency (Hz)": frequencies[positive_frequencies],
+        "PSD": psd[positive_frequencies].real,
+    })
+    visible_psd = psd_data[
+        (psd_data["Frequency (Hz)"] >= x_min)
+        & (psd_data["Frequency (Hz)"] <= x_max)
+    ]
+    st.line_chart(
+        visible_psd,
+        x="Frequency (Hz)",
+        y="PSD",
+        x_label="Taajuus (Hz)",
+        y_label="Tehospektri"
+    )
+
+
+def plot_map(data):
+    start_lat = data['Latitude (°)'].mean()
+    start_long = data['Longitude (°)'].mean()
+    route_map = folium.Map(location=[start_lat, start_long], zoom_start=14)
+
+    folium.PolyLine(
+        data[['Latitude (°)', 'Longitude (°)']],
+        color='blue',
+        weight=3.5,
+        opacity=1,
+    ).add_to(route_map)
+
+    st_folium(route_map, width=900, height=650)
+
+
+def filter_signal(data, order, cutoff, acc_col='acc', time_col='Time'):
+    T = np.max(data[time_col] - np.min(data[time_col]))
+    n = len(data[time_col])
+    fs = n / T
+    nyq = fs / 2
+    data['acc_filt'] = butter_lowpass_filter(
+        data[acc_col],
+        cutoff,
+        fs,
+        nyq,
+        order,
+    )
+    return data
+
+
+def plot_filtered_signal(data):
+    st.line_chart(
+        data,
+        x="Time (s)",
+        y="acc_filt",
+        y_label="Acc y [m/s^2]",
+        x_label="Time",
+    )
+
+
+def step_count_filtered(data):
+    n = len(data['Time (s)'])
+    data['acc_diff'] = data['acc_filt'].diff()
+    zero_crossings = 0
+    _peak_count = 0
+    for i in range(n - 1):
+        if data['acc_diff'].iloc[i] / data['acc_diff'].iloc[i + 1] < 0:
+            _peak_count += 1
+        if data['acc_filt'].iloc[i] / data['acc_filt'].iloc[i + 1] < 0:
+            zero_crossings += 1
+    return zero_crossings / 2
+
+
+def filter_gps_accuracy(data, max_accuracy_m=20):
+    accuracy = pd.to_numeric(
+        data["Horizontal Accuracy (m)"],
+        errors="coerce",
+    )
+
+    valid = (
+        accuracy.between(0, max_accuracy_m)
+        & data["Latitude (°)"].between(-90, 90)
+        & data["Longitude (°)"].between(-180, 180)
+    )
+    return data.loc[valid].sort_values("Time (s)").copy()
+
+
+def add_distance_velocity(df, lat_col='latitude', lon_col='longitude', time_col='timestamp'):
+    """
+    Adds distance (meters) and velocity (m/s) columns to a DataFrame
+    using the Haversine formula.
+    """
+    df = df.copy()
+    df = df.sort_values(time_col)
+    earth_radius_m = 6371000
+    lat = np.radians(df[lat_col])
+    lon = np.radians(df[lon_col])
+    lat_prev = lat.shift(1)
+    lon_prev = lon.shift(1)
+    dlat = lat - lat_prev
+    dlon = lon - lon_prev
+    a = (
+        np.sin(dlat / 2)**2
+        + np.cos(lat_prev) * np.cos(lat) * np.sin(dlon / 2)**2
+    )
+    c = 2 * np.arctan2(np.sqrt(a), np.sqrt(1 - a))
+    distance = earth_radius_m * c
+    df['distance_m'] = distance
+    df['total_distance'] = np.cumsum(distance)
+    time_diff = df[time_col].diff()
+    df['velocity_mps'] = df['distance_m'] / time_diff
+    threshold = 5 * df['velocity_mps'].std()
+    df.loc[df['velocity_mps'] > threshold, 'velocity_mps'] = np.nan
+    return df
+
+
+def step_count_fourier(df, acc_col='acc', time_col='Time'):
+    """
+    Calculate the number of steps from acceleration data
+    """
+    signal = df[acc_col]
+    time = df[time_col]
+    sample_count = len(signal)
+    sample_interval = np.max(time) / sample_count
+
+    fourier = np.fft.fft(signal, sample_count)
+    psd = fourier * np.conj(fourier) / sample_count
+    frequencies = np.fft.fftfreq(sample_count, sample_interval)
+    positive_frequencies = np.arange(1, int(sample_count / 2))
+    dominant_frequency = frequencies[positive_frequencies][
+        psd[positive_frequencies] == np.max(psd[positive_frequencies])
+    ][0]
+    steps = dominant_frequency * np.max(time)
+    return steps
+
+
+#main app
+gps_data = filter_gps_accuracy(gps_data, max_accuracy_m=20.0)
 st.set_page_config(
     page_title="Harjoitusanalyysi",
     layout="wide"
@@ -67,3 +214,4 @@ st.write("keskimääräinen askelpituus: ", total_distance / filtered_steps)
 plot_psd(dt, acceleration_signal, sample_count, 0, 5)
 plot_filtered_signal(filtered_acceleration)
 plot_map(gps_data)
+
