@@ -11,8 +11,10 @@ from functions import (
     plot_psd,
 )
 
-acceleration_data_path = "./Data_aapo/Linear Acceleration.csv"
-gps_data_path = "./Data_aapo/Location.csv"
+#acceleration_data_path = "./Data_aapo/Linear Acceleration.csv"
+acceleration_data_path = "https://raw.githubusercontent.com/Tkarsikas/Soveltava_matematiikka_ja_fysiikka_ohjelmoinnissa_2026/refs/heads/main/Project/Data_aapo/Linear%20Acceleration.csv"
+#gps_data_path = "./Data_aapo/Location.csv"
+gps_data_path = "https://raw.githubusercontent.com/Tkarsikas/Soveltava_matematiikka_ja_fysiikka_ohjelmoinnissa_2026/refs/heads/main/Project/Data_aapo/Location.csv"
 acceleration_data = pd.read_csv(acceleration_data_path)
 gps_data = pd.read_csv(gps_data_path)
 gps_data = filter_gps_accuracy(gps_data, max_accuracy_m=20.0)
