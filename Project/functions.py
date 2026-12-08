@@ -82,7 +82,7 @@ def filter_plot(data):
     )
 
 
-def calculate_steps(data):
+def calculate_steps_filtered(data):
     n = len(data['Time (s)'])
     data['acc_diff'] = data['acc_filt'].diff()
     zero_crossings = 0
@@ -94,13 +94,6 @@ def calculate_steps(data):
             zero_crossings += 1
     return zero_crossings / 2
 
-
-def calculate_steps_fourier(data, frequenzy):
-    sampling_frequency = frequenzy
-    max_time = np.max(data['Time (s)'])
-    sampling_period = 1 / sampling_frequency
-    steps = max_time / sampling_period
-    st.write("kokonais askeleet: ", steps)
 
 
 def add_distance_velocity(df, lat_col='latitude', lon_col='longitude', time_col='timestamp'):
@@ -132,7 +125,7 @@ def add_distance_velocity(df, lat_col='latitude', lon_col='longitude', time_col=
     return df
 
 
-def step_count(df, acc_col='acc', time_col='Time'):
+def step_count_fourier(df, acc_col='acc', time_col='Time'):
     """
     Calculate the number of steps from acceleration data
     """
