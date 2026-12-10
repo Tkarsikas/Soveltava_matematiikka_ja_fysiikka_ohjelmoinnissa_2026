@@ -279,6 +279,6 @@ with right_image:
     st.image(
         "https://raw.githubusercontent.com/Tkarsikas/Soveltava_matematiikka_ja_fysiikka_ohjelmoinnissa_2026/main/Project/Images/SuuntoMap.jpeg",
         caption="Suunto kartta",
-        use_container_width=True,
+        width=True,
     )
 
