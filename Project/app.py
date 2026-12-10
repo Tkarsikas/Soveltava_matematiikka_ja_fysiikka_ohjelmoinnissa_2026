@@ -7,17 +7,6 @@ from streamlit_folium import st_folium
 
 
 
-def butter_lowpass_filter(data, cutoff, fs, nyq, order):
-    normal_cutoff = cutoff / nyq
-    b, a = butter(order, normal_cutoff, btype='low', analog=False)
-    return filtfilt(b, a, data)
-
-
-def butter_highpass_filter(data, cutoff, fs, nyq, order):
-    normal_cutoff = cutoff / nyq
-    b, a = butter(order, normal_cutoff, btype='high', analog=False)
-    return filtfilt(b, a, data)
-
 
 def plot_psd(dt, f, N, x_min, x_max):
     fourier = np.fft.fft(f, N)
@@ -70,6 +59,11 @@ def filter_signal(data, order, cutoff, acc_col='acc', time_col='Time'):
         order,
     )
     return data
+
+def butter_lowpass_filter(data, cutoff, fs, nyq, order):
+    normal_cutoff = cutoff / nyq
+    b, a = butter(order, normal_cutoff, btype='low', analog=False)
+    return filtfilt(b, a, data)
 
 
 def plot_filtered_signal(data):
@@ -199,6 +193,8 @@ def trim_data(acceleration_data, gps_data, min_speed=0.5, max_accuracy=7):
 
     return acceleration_data, gps_data
 
+
+
 #main app
 
 
@@ -279,8 +275,6 @@ st.subheader("Kiihtyvyyssignaalin tehospektri")
 plot_psd(dt, acceleration_signal, sample_count, 0, 5)
 st.subheader("Suodatettu kiihtyvyyssignaali")
 plot_filtered_signal(filtered_acceleration)
-
-
 
 
 left_map, right_image = st.columns(2)
