@@ -268,6 +268,20 @@ plot_psd(dt, acceleration_signal, sample_count, 0, 5)
 st.subheader("Suodatettu kiihtyvyyssignaali")
 plot_filtered_signal(filtered_acceleration)
 
+zoom_data = filtered_acceleration[
+    filtered_acceleration["Time (s)"].between(10, 15)
+]
+
+st.subheader("Alkuperäinen ja suodatettu signaali (lähikuva)")
+st.line_chart(
+    zoom_data,
+    x="Time (s)",
+    y=["Linear Acceleration y (m/s^2)", "acc_filt"],
+    x_label="Aika (s)",
+    y_label="Kiihtyvyys (m/s²)",
+)
+
+
 left_map, right_image = st.columns(2)
 
 with left_map:
