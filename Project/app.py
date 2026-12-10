@@ -189,10 +189,11 @@ def trim_data(acceleration_data, gps_data, min_speed=0.5, max_accuracy=7):
 
 #main app
 
-acceleration_data_path = "./Data/Linear Acceleration.csv"
-gps_data_path = "./Data/Location.csv"
-#acceleration_data_path = "https://raw.githubusercontent.com/Tkarsikas/Soveltava_matematiikka_ja_fysiikka_ohjelmoinnissa_2026/refs/heads/main/Project/Data_aapo/Linear%20Acceleration.csv"
-#gps_data_path = "https://raw.githubusercontent.com/Tkarsikas/Soveltava_matematiikka_ja_fysiikka_ohjelmoinnissa_2026/refs/heads/main/Project/Data_aapo/Location.csv"
+
+#acceleration_data_path = "./Data/Linear Acceleration.csv"
+#gps_data_path = "./Data/Location.csv"
+acceleration_data_path = "https://raw.githubusercontent.com/Tkarsikas/Soveltava_matematiikka_ja_fysiikka_ohjelmoinnissa_2026/refs/heads/main/Project/Data/Linear%20Acceleration.csv"
+gps_data_path = "https://raw.githubusercontent.com/Tkarsikas/Soveltava_matematiikka_ja_fysiikka_ohjelmoinnissa_2026/refs/heads/main/Project/Data/Location.csv"
 acceleration_data = pd.read_csv(acceleration_data_path)
 gps_data = pd.read_csv(gps_data_path)
 
