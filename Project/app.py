@@ -6,16 +6,6 @@ import folium
 from streamlit_folium import st_folium
 
 
-#acceleration_data_path = "./Data_aapo/Linear Acceleration.csv"
-#gps_data_path = "./Data_aapo/Location.csv"
-acceleration_data_path = "https://raw.githubusercontent.com/Tkarsikas/Soveltava_matematiikka_ja_fysiikka_ohjelmoinnissa_2026/refs/heads/main/Project/Data_aapo/Linear%20Acceleration.csv"
-gps_data_path = "https://raw.githubusercontent.com/Tkarsikas/Soveltava_matematiikka_ja_fysiikka_ohjelmoinnissa_2026/refs/heads/main/Project/Data_aapo/Location.csv"
-acceleration_data = pd.read_csv(acceleration_data_path)
-gps_data = pd.read_csv(gps_data_path)
-acceleration_signal = acceleration_data["Linear Acceleration y (m/s^2)"]
-sample_count = len(acceleration_signal)
-dt = acceleration_data["Time (s)"].diff().median() #sensorin näytteenottotaajuus
-
 
 def butter_lowpass_filter(data, cutoff, fs, nyq, order):
     normal_cutoff = cutoff / nyq
@@ -55,7 +45,7 @@ def plot_psd(dt, f, N, x_min, x_max):
 def plot_map(data):
     start_lat = data['Latitude (°)'].mean()
     start_long = data['Longitude (°)'].mean()
-    route_map = folium.Map(location=[start_lat, start_long], zoom_start=14)
+    route_map = folium.Map(location=[start_lat, start_long + 0.0018], zoom_start=17)
 
     folium.PolyLine(
         data[['Latitude (°)', 'Longitude (°)']],
@@ -105,7 +95,7 @@ def step_count_filtered(data):
     return zero_crossings / 2
 
 
-def filter_gps_accuracy(data, max_accuracy_m=20):
+def filter_gps_accuracy(data, max_accuracy_m=10):
     accuracy = pd.to_numeric(
         data["Horizontal Accuracy (m)"],
         errors="coerce",
@@ -167,15 +157,59 @@ def step_count_fourier(df, acc_col='acc', time_col='Time'):
     steps = dominant_frequency * np.max(time)
     return steps
 
+def trim_data(acceleration_data, gps_data, min_speed=0.5, max_accuracy=7):
+
+    # Etsitään hyväksyttävät GPS-havainnot
+    valid_gps = gps_data[
+        (gps_data["Horizontal Accuracy (m)"] <= max_accuracy)
+        & (gps_data["Velocity (m/s)"] >= min_speed)
+    ]
+
+    # Määritetään liikkumisen alku ja loppu
+    start_time = valid_gps["Time (s)"].min()
+    end_time = valid_gps["Time (s)"].max()
+
+    # Rajataan molemmat datat samalle aikavälille
+    acceleration_data = acceleration_data[
+        acceleration_data["Time (s)"].between(start_time, end_time)
+    ].copy()
+
+    gps_data = gps_data[
+        gps_data["Time (s)"].between(start_time, end_time)
+    ].copy()
+
+    # Poistetaan epätarkat GPS-havainnot
+    gps_data = filter_gps_accuracy(gps_data, max_accuracy)
+
+    # Siirretään molempien datojen aika yhteiseen nollakohtaan
+    acceleration_data["Time (s)"] -= start_time
+    gps_data["Time (s)"] -= start_time
+
+    return acceleration_data, gps_data
 
 #main app
-gps_data = filter_gps_accuracy(gps_data, max_accuracy_m=20.0)
+
+acceleration_data_path = "./Data/Linear Acceleration.csv"
+gps_data_path = "./Data/Location.csv"
+#acceleration_data_path = "https://raw.githubusercontent.com/Tkarsikas/Soveltava_matematiikka_ja_fysiikka_ohjelmoinnissa_2026/refs/heads/main/Project/Data_aapo/Linear%20Acceleration.csv"
+#gps_data_path = "https://raw.githubusercontent.com/Tkarsikas/Soveltava_matematiikka_ja_fysiikka_ohjelmoinnissa_2026/refs/heads/main/Project/Data_aapo/Location.csv"
+acceleration_data = pd.read_csv(acceleration_data_path)
+gps_data = pd.read_csv(gps_data_path)
+
+acceleration_data, gps_data = trim_data(acceleration_data, gps_data)
+
+acceleration_signal = acceleration_data["Linear Acceleration y (m/s^2)"] #analysoitava kiihtyvyys signaali
+sample_count = len(acceleration_signal) #näyte lkm.
+dt = acceleration_data["Time (s)"].diff().median() #sensorin näytteenottotaajuus
+
+
+
 st.set_page_config(
     page_title="Harjoitusanalyysi",
     layout="wide"
 )
 
-st.title("My jogging analysis")
+st.title("Juoksu analyysi phyphox vs suunto")
 
 fourier_steps = step_count_fourier(
     acceleration_data,
@@ -204,14 +238,46 @@ total_distance = distance_data["total_distance"].max()
 total_time = distance_data["Time (s)"].max()
 average_speed = total_distance / total_time
 
-st.write("Askeleet suodatetusta signaalista:", round(filtered_steps))
-st.write("Askeleet Fourier-analyysistä:", round(fourier_steps))
-st.write("Kokonaismatka:", round(total_distance, 1), "m")
-st.write("Keskinopeus:", round(average_speed, 1), "m/s")
-st.write("Keskimääräinen askelpituus:", round(total_distance / filtered_steps, 1), "m")
 
+vasen, keski, oikea = st.columns(3)
 
+with vasen:
+    st.write("**Phyphox DATA ja oma laskenta**")
+    st.write("Askeleet suodatetusta signaalista:", round(filtered_steps))
+    st.write("Askeleet Fourier-analyysistä:", round(fourier_steps))
+    st.write("Kokonaismatka:", round(total_distance, 1), "m")
+    st.write("Keskinopeus:", round(average_speed, 1), "m/s")
+    st.write("Keskimääräinen askelpituus:", round(total_distance / filtered_steps *100, 1), "cm")
+
+with keski:
+    st.write("**SUUNTO KELLOLLA MITATTU DATA**")
+    st.write("Askeleet: 652")
+    st.write("Kokonaismatka: 729 m")
+    st.write("Keskinopeus:", round(7.33/3.6, 1), "m/s")
+    st.write("Keskimääräinen askelpituus: 93 cm")
+with oikea:
+    st.write("**MITTAUKSIEN EROTUS (oma-suunto)**")
+    st.write("Askeleet: ", 788-652)
+    st.write("Kokonaismatka: ", 633-729, " m")
+    st.write("Keskinopeus:", round(average_speed - 7.33/3.6, 1) , "m/s")
+    st.write("Keskimääräinen askelpituus:", round(total_distance / filtered_steps *100 -93, 1) ,"cm")
+
+st.subheader("Kiihtyvyyssignaalin tehospektri")
 plot_psd(dt, acceleration_signal, sample_count, 0, 5)
+st.subheader("Suodatettu kiihtyvyyssignaali")
 plot_filtered_signal(filtered_acceleration)
-plot_map(gps_data)
+
+left_map, right_image = st.columns(2)
+
+with left_map:
+    st.subheader("Phyphox kartta")
+    plot_map(gps_data)
+
+with right_image:
+    st.subheader("Suunto-mittauksen kartta")
+    st.image(
+        "Images/SuuntoMap.jpeg",
+        caption="Suunto-mittauksen kartta",
+        use_container_width=True,
+    )
 
