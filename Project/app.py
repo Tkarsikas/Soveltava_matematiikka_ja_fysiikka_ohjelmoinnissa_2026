@@ -38,7 +38,7 @@ def plot_psd(dt, f, N, x_min, x_max):
         x="Frequency (Hz)",
         y="PSD",
         x_label="Taajuus (Hz)",
-        y_label="Tehospektri"
+        y_label="Teho"
     )
 
 
@@ -78,7 +78,7 @@ def plot_filtered_signal(data):
         x="Time (s)",
         y="acc_filt",
         y_label="Acc y [m/s^2]",
-        x_label="Time",
+        x_label="Time [s]",
     )
 
 
