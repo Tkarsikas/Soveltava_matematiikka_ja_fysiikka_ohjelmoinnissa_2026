@@ -77,8 +77,20 @@ def plot_filtered_signal(data):
         data,
         x="Time (s)",
         y="acc_filt",
-        y_label="Acc y [m/s^2]",
-        x_label="Time [s]",
+        y_label="Kiihtyvyys y [m/s^2]",
+        x_label="Aika [s]",
+    )
+    zoom_data = filtered_acceleration[
+    filtered_acceleration["Time (s)"].between(300, 310)
+    ]
+
+    st.subheader("Alkuperäinen ja suodatettu signaali (lähikuva)")
+    st.line_chart(
+        zoom_data,
+        x="Time (s)",
+        y=["Linear Acceleration y (m/s^2)", "acc_filt"],
+        x_label="Aika (s)",
+        y_label="Kiihtyvyys (m/s²)",
     )
 
 
@@ -226,7 +238,7 @@ distance_data = add_distance_velocity(
 )
 
 order = 3
-cutoff = 5 #hz
+cutoff = 4 #hz
 filtered_acceleration = filter_signal(
     acceleration_data,
     order,
@@ -268,18 +280,7 @@ plot_psd(dt, acceleration_signal, sample_count, 0, 5)
 st.subheader("Suodatettu kiihtyvyyssignaali")
 plot_filtered_signal(filtered_acceleration)
 
-zoom_data = filtered_acceleration[
-    filtered_acceleration["Time (s)"].between(10, 15)
-]
 
-st.subheader("Alkuperäinen ja suodatettu signaali (lähikuva)")
-st.line_chart(
-    zoom_data,
-    x="Time (s)",
-    y=["Linear Acceleration y (m/s^2)", "acc_filt"],
-    x_label="Aika (s)",
-    y_label="Kiihtyvyys (m/s²)",
-)
 
 
 left_map, right_image = st.columns(2)
