@@ -8,7 +8,7 @@ import numpy as np
 st.title("GPS Demo")
 
 df = pd.read_csv('./Data/Location.csv')
-df = df[df['Horizontal Accuracy (m)'] < 5]
+df = df[df['Horizontal Accuracy (m)'] < 7]
 df = df.reset_index(drop = True)
 lat1 = df["Latitude (°)"].mean()
 lon1 = df["Longitude (°)"].mean()
@@ -49,7 +49,10 @@ for i in range(len(df)-1):
     df.loc[i+1,'distance_calc'] = haversine(lon_1, lat_1, lon_2, lat_2) #Peräökkäisten pisteiden välimatka
 
 df['total_distance'] = df['distance_calc'].cumsum()
-st.write(df['total_distance'].max())
+total_distance = round(df['total_distance'].max()*1000)
+st.write("Kokonais matka: ", total_distance , " m")
+avg_speed = round(total_distance/df['Time (s)'].max(), 1)
+st.write("Keskivauhti: ", avg_speed)
 #Nopeus : Speed (m/s)
 
 #piirretään kuvaajia:
