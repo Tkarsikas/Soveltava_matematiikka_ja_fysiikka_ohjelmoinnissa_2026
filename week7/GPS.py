@@ -49,7 +49,7 @@ for i in range(len(df)-1):
     df.loc[i+1,'distance_calc'] = haversine(lon_1, lat_1, lon_2, lat_2) #Peräökkäisten pisteiden välimatka
 
 df['total_distance'] = df['distance_calc'].cumsum()
-
+st.write(df['total_distance'].max())
 #Nopeus : Speed (m/s)
 
 #piirretään kuvaajia:
