@@ -8,7 +8,7 @@ from streamlit_folium import st_folium
 
 
 
-def plot_psd(dt, f, N, x_min, x_max):
+def plot_psd(dt, f, N, x_min, x_max): #Tehospektrin kuvaaja
     fourier = np.fft.fft(f, N)
     psd = fourier * np.conj(fourier) / N
     frequencies = np.fft.fftfreq(N, dt)
@@ -31,7 +31,7 @@ def plot_psd(dt, f, N, x_min, x_max):
     )
 
 
-def plot_map(data):
+def plot_map(data): #Kartan piirto
     start_lat = data['Latitude (°)'].mean()
     start_long = data['Longitude (°)'].mean()
     route_map = folium.Map(location=[start_lat, start_long + 0.0018], zoom_start=17)
@@ -46,7 +46,7 @@ def plot_map(data):
     st_folium(route_map, width=900, height=650)
 
 
-def filter_signal(data, order, cutoff, acc_col='acc', time_col='Time'):
+def filter_signal(data, order, cutoff, acc_col='acc', time_col='Time'): #signaalin suodattaminen
     T = np.max(data[time_col] - np.min(data[time_col]))
     n = len(data[time_col])
     fs = n / T
@@ -60,13 +60,13 @@ def filter_signal(data, order, cutoff, acc_col='acc', time_col='Time'):
     )
     return data
 
-def butter_lowpass_filter(data, cutoff, fs, nyq, order):
+def butter_lowpass_filter(data, cutoff, fs, nyq, order): #Suodatus
     normal_cutoff = cutoff / nyq
     b, a = butter(order, normal_cutoff, btype='low', analog=False)
     return filtfilt(b, a, data)
 
 
-def plot_filtered_signal(data):
+def plot_filtered_signal(data): #Suodatetun signaalin kuvaajien piirto
     st.line_chart(
         data,
         x="Time (s)",
@@ -88,7 +88,7 @@ def plot_filtered_signal(data):
     )
 
 
-def step_count_filtered(data):
+def step_count_filtered(data): #Suodatetusta signaalista laskettu askeleet nollan ylityksien perusteella
     n = len(data['Time (s)'])
     data['acc_diff'] = data['acc_filt'].diff()
     zero_crossings = 0
@@ -101,7 +101,7 @@ def step_count_filtered(data):
     return zero_crossings / 2
 
 
-def filter_gps_accuracy(data, max_accuracy_m=10):
+def filter_gps_accuracy(data, max_accuracy_m=10): #gps datan sorttaus tarkkuuden perusteella
     accuracy = pd.to_numeric(
         data["Horizontal Accuracy (m)"],
         errors="coerce",
@@ -115,7 +115,7 @@ def filter_gps_accuracy(data, max_accuracy_m=10):
     return data.loc[valid].sort_values("Time (s)").copy()
 
 
-def add_distance_velocity(df, lat_col='latitude', lon_col='longitude', time_col='timestamp'):
+def add_distance_velocity(df, lat_col='latitude', lon_col='longitude', time_col='timestamp'): #kokonaismatkan laskenta
     """
     Adds distance (meters) and velocity (m/s) columns to a DataFrame
     using the Haversine formula.
@@ -144,7 +144,7 @@ def add_distance_velocity(df, lat_col='latitude', lon_col='longitude', time_col=
     return df
 
 
-def step_count_fourier(df, acc_col='acc', time_col='Time'):
+def step_count_fourier(df, acc_col='acc', time_col='Time'): #askelien lukumäärä laskettuna tehospektrin hallitsevasta taajuudesta
     """
     Calculate the number of steps from acceleration data
     """
@@ -163,7 +163,7 @@ def step_count_fourier(df, acc_col='acc', time_col='Time'):
     steps = dominant_frequency * np.max(time)
     return steps
 
-def trim_data(acceleration_data, gps_data, min_speed=0.5, max_accuracy=7):
+def trim_data(acceleration_data, gps_data, min_speed=0.5, max_accuracy=7): #molempien data taulukoiden sorttaus ja asettaminen samaan nolla kohtaan
 
     # Etsitään hyväksyttävät GPS-havainnot
     valid_gps = gps_data[
